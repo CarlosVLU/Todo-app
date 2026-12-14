@@ -1,7 +1,6 @@
 # Proyecto final: Sistema de listas TO-DO
 
 **Experiencia Educativa:** Lenguajes y Paradigmas de Programación
-**Integrantes:** _(nombres del equipo, máximo 3)_
 
 ---
 
