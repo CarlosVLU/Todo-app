@@ -1,0 +1,179 @@
+@startuml
+title Diagrama de Clases - Sistema TO-DO
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "todo.UI" {
+    class Main {
+        + {static} void main(String[] args)
+    }
+
+    class ConsolaTodo {
+        - ServicioUsuarios servicioUsuarios
+        - ServicioTareas servicioTareas
+        - Scanner entrada
+        --
+        + ConsolaTodo(ServicioUsuarios servicioUsuarios, ServicioTareas servicioTareas)
+        + void iniciar()
+        - String registrarUsuario()
+        - String iniciarSesion()
+        - void menuTareas(Usuario usuario)
+        - String registrarTarea(String usuario)
+        - String formatearPendientes(String usuario)
+        - String formatearCompletadas(String usuario)
+        - String consultarDetalle(String usuario)
+        - String completarTarea(String usuario)
+        - void mostrarPantalla(String titulo, String resultadoAnterior)
+        - void limpiarPantalla()
+    }
+}
+
+package "todo.dominio" {
+    class Usuario {
+        - String nombreUsuario
+        - String nombreCompleto
+        - String credencial
+        --
+        + Usuario(String nombreUsuario, String nombreCompleto, String credencial)
+        + String getNombreUsuario()
+        + String getNombreCompleto()
+        + String getCredencial()
+    }
+
+    class Tarea {
+        - int id
+        - String titulo
+        - String detalles
+        - String contexto
+        - Prioridad prioridad
+        - LocalDateTime fechaCreacion
+        - LocalDateTime fechaCompletada
+        --
+        + Tarea(int id, String titulo, String detalles, String contexto, Prioridad prioridad, LocalDateTime fechaCreacion, LocalDateTime fechaCompletada)
+        + boolean estaCompletada()
+        + void completar(LocalDateTime fecha)
+        + int getId()
+        + String getTitulo()
+        + String getDetalles()
+        + String getContexto()
+        + Prioridad getPrioridad()
+        + LocalDateTime getFechaCreacion()
+        + LocalDateTime getFechaCompletada()
+    }
+
+    enum Prioridad {
+        ALTA
+        MEDIA
+        BAJA
+        --
+        - String etiqueta
+        + String getEtiqueta()
+        + {static} Optional<Prioridad> desdeEntrada(String valor)
+    }
+
+    class ExcepcionDominio <<Exception>> {
+        + ExcepcionDominio(String mensaje)
+    }
+
+    class GeneradorHash {
+        + {static} String generar(String contrasena)
+        + {static} boolean verificar(String contrasena, String credencial)
+        - {static} byte[] derivar(String contrasena, byte[] sal)
+    }
+
+    interface RepositorioUsuarios {
+        + void guardar(Usuario usuario)
+        + Optional<Usuario> buscarPorNombreUsuario(String nombreUsuario)
+    }
+
+    interface RepositorioTareas {
+        + void guardar(String nombreUsuario, Tarea tarea)
+        + List<Tarea> obtenerTodas(String nombreUsuario)
+    }
+
+    class ServicioUsuarios {
+        - RepositorioUsuarios repositorio
+        --
+        + ServicioUsuarios(RepositorioUsuarios repositorio)
+        + String validarNombreCompleto(String nombreCompleto)
+        + String validarNombreUsuario(String nombreUsuario)
+        + String validarUsuarioDisponible(String nombreUsuario)
+        + void validarContrasena(String contrasena)
+        + Usuario registrar(String nombreCompleto, String nombreUsuario, String contrasena)
+        + Optional<Usuario> autenticar(String nombreUsuario, String contrasena)
+    }
+
+    class ServicioTareas {
+        - RepositorioTareas repositorio
+        --
+        + ServicioTareas(RepositorioTareas repositorio)
+        + String validarTitulo(String titulo)
+        + String validarDetalles(String detalles)
+        + String validarContexto(String contexto)
+        + Prioridad validarPrioridad(Prioridad prioridad)
+        + Tarea registrar(String nombreUsuario, String titulo, String detalles, String contexto, Prioridad prioridad)
+        + List<Tarea> listarPendientes(String nombreUsuario)
+        + List<Tarea> listarCompletadas(String nombreUsuario)
+        + Tarea obtenerDetalle(String nombreUsuario, int id)
+        + Tarea completar(String nombreUsuario, int id)
+    }
+}
+
+package "todo.persistencia" {
+    class RepositorioUsuariosArchivo {
+        - Path archivo
+        --
+        + RepositorioUsuariosArchivo(Path directorioDatos)
+        + void guardar(Usuario usuario)
+        + Optional<Usuario> buscarPorNombreUsuario(String nombreUsuario)
+    }
+
+    class RepositorioTareasArchivo {
+        - Path directorio
+        --
+        + RepositorioTareasArchivo(Path directorioDatos)
+        + void guardar(String nombreUsuario, Tarea tarea)
+        + List<Tarea> obtenerTodas(String nombreUsuario)
+        - void escribir(String nombreUsuario, List<Tarea> tareas)
+        - Path archivoDe(String nombreUsuario)
+        - String aLinea(Tarea t)
+        - Tarea aTarea(String linea)
+    }
+
+    class FormatoTexto {
+        ~ {static} String escapar(String texto)
+        ~ {static} String restaurar(String texto)
+    }
+}
+
+' Relaciones entre capas y clases
+Main ..> ConsolaTodo : inicia
+Main ..> RepositorioUsuariosArchivo : instancia
+Main ..> RepositorioTareasArchivo : instancia
+
+ConsolaTodo --> "1" ServicioUsuarios
+ConsolaTodo --> "1" ServicioTareas
+
+ServicioUsuarios --> "1" RepositorioUsuarios
+ServicioUsuarios ..> GeneradorHash
+ServicioUsuarios ..> Usuario
+ServicioUsuarios ..> ExcepcionDominio
+
+ServicioTareas --> "1" RepositorioTareas
+ServicioTareas ..> Tarea
+ServicioTareas ..> ExcepcionDominio
+
+Usuario "1" *-- "0..*" Tarea : lista TO-DO
+Tarea --> "1" Prioridad
+
+RepositorioUsuarios ..> Usuario
+RepositorioTareas ..> Tarea
+
+RepositorioUsuarios <|.. RepositorioUsuariosArchivo
+RepositorioTareas <|.. RepositorioTareasArchivo
+
+RepositorioUsuariosArchivo ..> FormatoTexto
+RepositorioTareasArchivo ..> FormatoTexto
+
+@enduml
